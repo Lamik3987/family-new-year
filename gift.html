@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Центр Управления 2025</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f0c29;
+            --bg-gradient: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff0055;
+            --neon-gold: #ffd700;
+            --neon-green: #00ff88;
+            --text-main: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Montserrat', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden; /* Запрет скролла всей страницы */
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Canvas для частиц */
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Общие стили контейнеров */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.95);
+        }
+
+        .screen.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+        }
+
+        .screen.exit-up {
+            transform: translateY(-100vh);
+            opacity: 0;
+        }
+
+        /* === ЭКРАН 1: LOCK SCREEN === */
+        .lock-container {
+            text-align: center;
+        }
+
+        .scanner-area {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 30px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .scanner-area:active {
+            transform: scale(0.9);
+        }
+
+        .fingerprint {
+            width: 80px;
+            height: 80px;
+            fill: var(--neon-blue);
+            filter: drop-shadow(0 0 10px var(--neon-blue));
+            animation: pulse 2s infinite;
+        }
+
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 4px;
+            background: var(--neon-blue);
+            box-shadow: 0 0 15px var(--neon-blue);
+            top: 0;
+            left: 0;
+            animation: scan 2s infinite linear;
+            border-radius: 50%;
+            opacity: 0.6;
+        }
+
+        h1 {
+            font-weight: 300;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .status-text {
+            font-size: 0.9rem;
+            color: var(--neon-blue);
+            font-weight: 600;
+            min-height: 20px;
+        }
+
+        /* === ЭКРАН 2: ПУЛЬТ === */
+        .control-panel {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            padding-bottom: 40px; /* место под навигацию */
+        }
+
+        .panel-title {
+            text-align: center;
+            font-weight: 900;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Карточки управления */
+        .control-card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* Слайдеры */
+        .slider-group {
+            margin-bottom: 5px;
+        }
+        
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 12px;
+            border-radius: 10px;
+            background: rgba(0,0,0,0.3);
+            outline: none;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255,255,255,0.8);
+            transition: transform 0.1s;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.3);
+        }
+
+        /* Индивидуальные цвета слайдеров */
+        #healthSlider::-webkit-slider-thumb { background: var(--neon-pink); box-shadow: 0 0 15px var(--neon-pink); }
+        #moneySlider::-webkit-slider-thumb { background: var(--neon-gold); box-shadow: 0 0 15px var(--neon-gold); }
+
+        /* Тумблер */
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255,255,255,0.1);
+            transition: .4s;
+            border-radius: 34px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s cubic-bezier(0.68, -0.55, 0.27, 1.55); /* Пружинистый эффект */
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--neon-blue); /* Но мы его не увидим, т.к. он отскочит */
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        /* Большая кнопка */
+        .big-button {
+            width: 100%;
+            padding: 20px;
+            border: none;
+            border-radius: 15px;
+            background: linear-gradient(45deg, #ff0055, #ff5e00);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 0 10px 20px rgba(255, 0, 85, 0.4);
+            transition: transform 0.1s, box-shadow 0.1s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .big-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 5px 10px rgba(255, 0, 85, 0.4);
+        }
+
+        .big-button.shake {
+            animation: shake 0.5s;
+        }
+
+        /* Навигация для перехода к карточкам */
+        .nav-arrow {
+            margin-top: 20px;
+            text-align: center;
+            opacity: 0.7;
+            animation: bounce 2s infinite;
+            cursor: pointer;
+        }
+
+        /* === ЭКРАН 3: КАРТОЧКИ === */
+        .cards-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            width: 100%;
+            max-width: 350px;
+            perspective: 1000px;
+        }
+
+        .flip-card {
+            background-color: transparent;
+            width: 100%;
+            height: 200px;
+            cursor: pointer;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        .flip-card-front {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .flip-card-back {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border: 1px solid var(--neon-gold);
+            transform: rotateY(180deg);
+            color: #fff;
+        }
+
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .card-text {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            font-weight: 400;
+        }
+
+        footer {
+            position: absolute;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.7rem;
+            opacity: 0.5;
+            z-index: 10;
+        }
+
+        /* АНИМАЦИИ */
+        @keyframes scan {
+            0% { top: 0; opacity: 0; }
+            50% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-10px);}
+            60% {transform: translateY(-5px);}
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="particles"></canvas>
+
+    <div class="screen active" id="screen1">
+        <div class="lock-container">
+            <h1>БИОМЕТРИЯ СЕМЬИ</h1>
+            <div class="scanner-area" id="fingerprintBtn">
+                <svg class="fingerprint" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.05-4.34 0-2.97 2.54-5.39 5.66-5.39s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.97-4.66 4.39 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-.11 0-.21-.04-.3-.12-.21-.2-.23-.52-.04-.73 2.6-3.04 2.3-7.56-1.06-10.3-.22-.18-.25-.5-.07-.72.18-.22.5-.25.72-.07 3.93 3.2 4.29 8.5 1.25 12.05-.13.15-.31.22-.5.11z"/>
+                </svg>
+                <div class="scan-line"></div>
+            </div>
+            <div class="status-text" id="statusText">Ожидание отпечатка...</div>
+        </div>
+    </div>
+
+    <div class="screen" id="screen2">
+        <div class="control-panel">
+            <div class="panel-title">ЦЕНТР 2025</div>
+            
+            <div class="control-card">
+                <div class="slider-group">
+                    <div class="label-row">
+                        <span>Здоровье</span>
+                        <span id="healthVal">50%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="50" id="healthSlider">
+                </div>
+            </div>
+
+            <div class="control-card">
+                <div class="slider-group">
+                    <div class="label-row">
+                        <span>Финансы</span>
+                        <span id="moneyVal">0%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="0" id="moneySlider">
+                </div>
+            </div>
+
+            <div class="control-card">
+                <div class="toggle-row">
+                    <span>Проблемы</span>
+                    <label class="switch">
+                        <input type="checkbox" id="problemToggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <button class="big-button" id="moodBtn">
+                ЗАПУСТИТЬ НАСТРОЕНИЕ
+            </button>
+            
+            <div class="nav-arrow" id="toCards">
+                ↓ Личные сообщения ↓
+            </div>
+        </div>
+    </div>
+
+    <div class="screen" id="screen3">
+        <div class="cards-container">
+            
+            <div class="flip-card" onclick="this.classList.toggle('flipped'); vibrate(50);">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="card-icon">🌸</div>
+                        <div class="card-title">Мамуле</div>
+                        <div style="margin-top:10px; opacity:0.7; font-size:0.8rem;">(Нажми на меня)</div>
+                    </div>
+                    <div class="flip-card-back">
+                        <p class="card-text">
+                            Спасибо за твоё тепло и уют. Пусть 2025 год принесет тебе столько же заботы, сколько ты даришь нам. Люблю тебя бесконечно!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flip-card" onclick="this.classList.toggle('flipped'); vibrate(50);">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="card-icon">🛠️</div>
+                        <div class="card-title">Сереже</div>
+                        <div style="margin-top:10px; opacity:0.7; font-size:0.8rem;">(Нажми на меня)</div>
+                    </div>
+                    <div class="flip-card-back">
+                        <p class="card-text">
+                            Спасибо за надежность и поддержку. Оставайся таким же крутым капитаном нашего семейного корабля. Пусть все механизмы жизни работают как часы!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <footer>
+        Разработано с любовью вашим личным программистом
+    </footer>
+
+    <script>
+        // --- UTILS ---
+        const vibrate = (ms) => {
+            if (navigator.vibrate) navigator.vibrate(ms);
+        };
+
+        const getEl = (id) => document.getElementById(id);
+
+        // --- PARTICLES ENGINE ---
+        const canvas = getEl('particles');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let width, height;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 5 + 2;
+                this.speedX = Math.random() * 4 - 2;
+                this.speedY = Math.random() * 4 - 2;
+                this.color = type === 'heart' ? '#ff0055' : 
+                             type === 'gold' ? '#ffd700' : 
+                             `hsl(${Math.random()*360}, 100%, 50%)`;
+                this.type = type;
+                this.life = 100;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if(this.type === 'gold') this.speedY += 0.2; // gravity
+                this.life -= 1;
+                this.size *= 0.96;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                if(this.type === 'heart') {
+                     // Simple circle for perf, maybe heart shape if needed
+                     ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                } else {
+                     ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                }
+                ctx.fill();
+            }
+        }
+
+        function handleParticles() {
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].life <= 0 || particles[i].size <= 0.2) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            handleParticles();
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        function burst(x, y, count, type) {
+            for(let i=0; i<count; i++) {
+                particles.push(new Particle(x, y, type));
+            }
+        }
+
+        // --- LOGIC ---
+
+        // Screen 1: Unlock
+        const btn = getEl('fingerprintBtn');
+        const status = getEl('statusText');
+        const screen1 = getEl('screen1');
+        const screen2 = getEl('screen2');
+
+        btn.addEventListener('click', () => {
+            vibrate(50);
+            status.textContent = "Сканирование...";
+            status.style.color = "#fff";
+            
+            setTimeout(() => {
+                status.textContent = "Личность подтверждена!";
+                status.style.color = "#00ff88";
+                vibrate([100, 50, 100]);
+                
+                setTimeout(() => {
+                    screen1.classList.add('exit-up');
+                    screen2.classList.add('active');
+                }, 800);
+            }, 1000);
+        });
+
+        // Screen 2: Sliders
+        const healthSlider = getEl('healthSlider');
+        const healthVal = getEl('healthVal');
+        
+        healthSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            healthVal.textContent = val + '%';
+            if(val > 95) {
+                burst(window.innerWidth/2, window.innerHeight/2, 5, 'heart');
+                vibrate(10);
+            }
+        });
+
+        const moneySlider = getEl('moneySlider');
+        const moneyVal = getEl('moneyVal');
+        
+        moneySlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            moneyVal.textContent = val + (val == 100 ? ' 🍋' : '%');
+            if(val > 90) {
+                burst(window.innerWidth/2, window.innerHeight - 100, 5, 'gold');
+                vibrate(10);
+            }
+        });
+
+        // Screen 2: Toggle
+        const problemToggle = getEl('problemToggle');
+        
+        problemToggle.addEventListener('change', (e) => {
+            if(e.target.checked) {
+                // Пытаемся включить проблемы
+                setTimeout(() => {
+                    e.target.checked = false;
+                    vibrate([50, 50, 50]); // buzz buzz
+                    // Shake effect
+                    e.target.parentElement.parentElement.style.animation = "shake 0.3s";
+                    setTimeout(() => e.target.parentElement.parentElement.style.animation = "", 300);
+                }, 300);
+            }
+        });
+
+        // Screen 2: Big Button
+        const moodBtn = getEl('moodBtn');
+        moodBtn.addEventListener('click', () => {
+            vibrate(200);
+            moodBtn.classList.add('shake');
+            
+            // Firework loop
+            let count = 0;
+            let interval = setInterval(() => {
+                burst(Math.random() * width, Math.random() * height, 20, 'multi');
+                count++;
+                if(count > 10) clearInterval(interval);
+            }, 100);
+
+            setTimeout(() => moodBtn.classList.remove('shake'), 500);
+        });
+
+        // Navigation
+        getEl('toCards').addEventListener('click', () => {
+            screen2.classList.remove('active');
+            screen2.style.transform = "translateY(-100vh)";
+            screen2.style.opacity = "0";
+            getEl('screen3').classList.add('active');
+            vibrate(50);
+        });
+
+    </script>
+</body>
+</html>
